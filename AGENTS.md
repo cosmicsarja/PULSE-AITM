@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project decisions
+- Keep application navigation on TanStack Router, the framework already used by this project, so every campus screen remains a native file-based route.
+- Keep campus demo records separate from screen components and let frontend state own demo edits, so a future data source can replace the mock layer cleanly.
