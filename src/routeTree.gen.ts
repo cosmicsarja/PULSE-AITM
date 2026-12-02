@@ -10,33 +10,193 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AssignmentsRouteImport } from './routes/assignments'
+import { Route as AssistantRouteImport } from './routes/assistant'
+import { Route as AttendanceRouteImport } from './routes/attendance'
+import { Route as EventsRouteImport } from './routes/events'
+import { Route as IssuesRouteImport } from './routes/issues'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MyDayRouteImport } from './routes/my-day'
+import { Route as NoticesRouteImport } from './routes/notices'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SubjectsRouteImport } from './routes/subjects'
+import { Route as TimetableRouteImport } from './routes/timetable'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssignmentsRoute = AssignmentsRouteImport.update({
+  id: '/assignments',
+  path: '/assignments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssistantRoute = AssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AttendanceRoute = AttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsRoute = EventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IssuesRoute = IssuesRouteImport.update({
+  id: '/issues',
+  path: '/issues',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyDayRoute = MyDayRouteImport.update({
+  id: '/my-day',
+  path: '/my-day',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NoticesRoute = NoticesRouteImport.update({
+  id: '/notices',
+  path: '/notices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SubjectsRoute = SubjectsRouteImport.update({
+  id: '/subjects',
+  path: '/subjects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TimetableRoute = TimetableRouteImport.update({
+  id: '/timetable',
+  path: '/timetable',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/assignments': typeof AssignmentsRoute
+  '/assistant': typeof AssistantRoute
+  '/attendance': typeof AttendanceRoute
+  '/events': typeof EventsRoute
+  '/issues': typeof IssuesRoute
+  '/login': typeof LoginRoute
+  '/my-day': typeof MyDayRoute
+  '/notices': typeof NoticesRoute
+  '/settings': typeof SettingsRoute
+  '/subjects': typeof SubjectsRoute
+  '/timetable': typeof TimetableRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/assignments': typeof AssignmentsRoute
+  '/assistant': typeof AssistantRoute
+  '/attendance': typeof AttendanceRoute
+  '/events': typeof EventsRoute
+  '/issues': typeof IssuesRoute
+  '/login': typeof LoginRoute
+  '/my-day': typeof MyDayRoute
+  '/notices': typeof NoticesRoute
+  '/settings': typeof SettingsRoute
+  '/subjects': typeof SubjectsRoute
+  '/timetable': typeof TimetableRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/assignments': typeof AssignmentsRoute
+  '/assistant': typeof AssistantRoute
+  '/attendance': typeof AttendanceRoute
+  '/events': typeof EventsRoute
+  '/issues': typeof IssuesRoute
+  '/login': typeof LoginRoute
+  '/my-day': typeof MyDayRoute
+  '/notices': typeof NoticesRoute
+  '/settings': typeof SettingsRoute
+  '/subjects': typeof SubjectsRoute
+  '/timetable': typeof TimetableRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/assignments'
+    | '/assistant'
+    | '/attendance'
+    | '/events'
+    | '/issues'
+    | '/login'
+    | '/my-day'
+    | '/notices'
+    | '/settings'
+    | '/subjects'
+    | '/timetable'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/admin'
+    | '/assignments'
+    | '/assistant'
+    | '/attendance'
+    | '/events'
+    | '/issues'
+    | '/login'
+    | '/my-day'
+    | '/notices'
+    | '/settings'
+    | '/subjects'
+    | '/timetable'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/assignments'
+    | '/assistant'
+    | '/attendance'
+    | '/events'
+    | '/issues'
+    | '/login'
+    | '/my-day'
+    | '/notices'
+    | '/settings'
+    | '/subjects'
+    | '/timetable'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
+  AssignmentsRoute: typeof AssignmentsRoute
+  AssistantRoute: typeof AssistantRoute
+  AttendanceRoute: typeof AttendanceRoute
+  EventsRoute: typeof EventsRoute
+  IssuesRoute: typeof IssuesRoute
+  LoginRoute: typeof LoginRoute
+  MyDayRoute: typeof MyDayRoute
+  NoticesRoute: typeof NoticesRoute
+  SettingsRoute: typeof SettingsRoute
+  SubjectsRoute: typeof SubjectsRoute
+  TimetableRoute: typeof TimetableRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +208,107 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assignments': {
+      id: '/assignments'
+      path: '/assignments'
+      fullPath: '/assignments'
+      preLoaderRoute: typeof AssignmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assistant': {
+      id: '/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/attendance': {
+      id: '/attendance'
+      path: '/attendance'
+      fullPath: '/attendance'
+      preLoaderRoute: typeof AttendanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events': {
+      id: '/events'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof EventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/issues': {
+      id: '/issues'
+      path: '/issues'
+      fullPath: '/issues'
+      preLoaderRoute: typeof IssuesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-day': {
+      id: '/my-day'
+      path: '/my-day'
+      fullPath: '/my-day'
+      preLoaderRoute: typeof MyDayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notices': {
+      id: '/notices'
+      path: '/notices'
+      fullPath: '/notices'
+      preLoaderRoute: typeof NoticesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/subjects': {
+      id: '/subjects'
+      path: '/subjects'
+      fullPath: '/subjects'
+      preLoaderRoute: typeof SubjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/timetable': {
+      id: '/timetable'
+      path: '/timetable'
+      fullPath: '/timetable'
+      preLoaderRoute: typeof TimetableRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
+  AssignmentsRoute: AssignmentsRoute,
+  AssistantRoute: AssistantRoute,
+  AttendanceRoute: AttendanceRoute,
+  EventsRoute: EventsRoute,
+  IssuesRoute: IssuesRoute,
+  LoginRoute: LoginRoute,
+  MyDayRoute: MyDayRoute,
+  NoticesRoute: NoticesRoute,
+  SettingsRoute: SettingsRoute,
+  SubjectsRoute: SubjectsRoute,
+  TimetableRoute: TimetableRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
