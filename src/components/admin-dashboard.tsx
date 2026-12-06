@@ -863,7 +863,7 @@ function StudentsAdminTab({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input
                 value={usn}
                 disabled={Boolean(editing)}
@@ -891,7 +891,7 @@ function StudentsAdminTab({
                 placeholder="Initial password"
               />
             )}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <select
                 value={departmentId}
                 onChange={(e) => setDepartmentId(e.currentTarget.value)}
@@ -926,7 +926,7 @@ function StudentsAdminTab({
                 ))}
               </select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input
                 value={batchYear}
                 onChange={(e) => setBatchYear(e.currentTarget.value)}
@@ -1126,7 +1126,7 @@ function TeachersAdminTab({
             <DialogDescription>Manage faculty directory &amp; login access.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input
                 value={empCode}
                 disabled={Boolean(editing)}
@@ -2157,7 +2157,7 @@ function NoticesAdminTab({
               onChange={(e) => setTitle(e.currentTarget.value)}
               placeholder="Notice title"
             />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <select
                 value={category}
                 onChange={(e) => setCategory(e.currentTarget.value)}

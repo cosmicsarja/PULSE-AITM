@@ -6,8 +6,8 @@ import { createStartupAudio, type StartupAudioController } from "@/lib/startup-a
 import { cn } from "@/lib/utils";
 
 const CO_DEVELOPERS = ["Rishikesh", "Pranav", "Santosh"] as const;
-const MIN_SPLASH_MS = 3000;
-const FADE_OUT_MS = 450;
+const MIN_SPLASH_MS = 1950;
+const FADE_OUT_MS = 320;
 
 /**
  * Industry-grade mobile-first app launch splash featuring kinetic optical rings,
@@ -45,7 +45,7 @@ export function StartupSplash() {
     window.addEventListener("pointerdown", unlockOnGesture, { once: true });
     window.addEventListener("keydown", unlockOnGesture, { once: true });
 
-    const skipTimer = window.setTimeout(() => setCanSkip(true), 650);
+    const skipTimer = window.setTimeout(() => setCanSkip(true), 250);
     const minTimer = window.setTimeout(() => setMinElapsed(true), MIN_SPLASH_MS);
 
     return () => {

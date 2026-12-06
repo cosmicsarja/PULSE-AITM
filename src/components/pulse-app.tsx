@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -11,6 +11,7 @@ import {
   CalendarDays,
   Check,
   CheckCheck,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
@@ -26,7 +27,6 @@ import {
   Menu,
   MessageCircle,
   Moon,
-  MoreHorizontal,
   MoreVertical,
   Phone,
   Plus,
@@ -55,10 +55,15 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 
-import { AdminDashboard } from "@/components/admin-dashboard";
 import { LoginScreen } from "@/components/login-screen";
-import { AttendanceWorkspace } from "@/components/teacher-attendance";
 import { Badge } from "@/components/ui/badge";
+
+const AdminDashboard = lazy(() =>
+  import("@/components/admin-dashboard").then((m) => ({ default: m.AdminDashboard })),
+);
+const AttendanceWorkspace = lazy(() =>
+  import("@/components/teacher-attendance").then((m) => ({ default: m.AttendanceWorkspace })),
+);
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -136,6 +141,16 @@ const navigation = [
   { id: "events", label: "Events", path: "/events", icon: Zap },
   { id: "settings", label: "Settings", path: "/settings", icon: Settings2 },
 ] as const;
+
+const CENTER_PRIMARY_IDS = new Set([
+  "overview",
+  "timetable",
+  "attendance",
+  "notices",
+  "subjects",
+  "assistant",
+]);
+const SECONDARY_NAV_IDS = new Set(["my-day", "assignments", "issues", "events", "settings"]);
 
 const pageTitles: Record<PageId, string> = {
   overview: "Overview",
@@ -219,9 +234,32 @@ export function PulseApp({ page }: { page: PageId }) {
   const { data: notifications = [] } = useNotifications();
   const pwa = usePwaInstall();
   const [search, setSearch] = useState("");
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [desktopMoreOpen, setDesktopMoreOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setDesktopMoreOpen(false);
+    setSearchOpen(false);
+    setSearch("");
+  }, [page]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        setDesktopMoreOpen(false);
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   if (loading) {
     return (
@@ -280,330 +318,467 @@ export function PulseApp({ page }: { page: PageId }) {
           };
 
   const unreadNotifications = notifications.filter((n) => n.unread).length;
+  const centerPrimaryNav = navigation.filter((item) => CENTER_PRIMARY_IDS.has(item.id));
+  const secondaryNav = navigation.filter((item) => SECONDARY_NAV_IDS.has(item.id));
+  const anyOverlayOpen = mobileMenuOpen || desktopMoreOpen || searchOpen;
 
   return (
-    <div className="min-h-screen bg-transparent text-foreground md:flex">
-      <aside className="pulse-sidebar pulse-glass-panel hidden w-64 shrink-0 flex-col border-r border-border/60 md:flex">
-        <BrandMark />
-        <div className="px-4 pb-3 pt-1">
-          <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-background/60 px-3 py-2.5 shadow-sm backdrop-blur-md">
-            <div className="grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground shadow-sm">
-              <GraduationCap className="size-4" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold">{cohortHeader.top}</p>
-              <p className="truncate text-[11px] text-muted-foreground">{cohortHeader.bottom}</p>
-            </div>
-          </div>
-        </div>
-        <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label="Main navigation">
-          <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            Workspace
-          </p>
-          <div className="space-y-1">
-            {navigation.map((item) => {
-              const active = page === item.id;
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.id}
-                  to={item.path}
-                  className={cn(
-                    "flex min-h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] transition-all",
-                    active
-                      ? "bg-primary/12 font-semibold text-primary shadow-sm ring-1 ring-primary/15"
-                      : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                  )}
-                >
-                  <Icon className="size-[17px] shrink-0" strokeWidth={1.8} />
-                  <span>{item.label}</span>
-                  {item.id === "notices" && (
-                    <span className="ml-auto size-1.5 rounded-full bg-tone-rose" />
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-          {role === "admin" && (
-            <>
-              <div className="my-4 border-t border-border" />
-              <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                Campus
-              </p>
-              <Link
-                to="/admin"
-                className={cn(
-                  "flex min-h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] transition-all",
-                  page === "admin"
-                    ? "bg-primary/12 font-semibold text-primary shadow-sm ring-1 ring-primary/15"
-                    : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-                )}
-              >
-                <ShieldCheck className="size-[17px]" strokeWidth={1.8} />
-                Admin dashboard
-                <Badge variant="outline" className="ml-auto px-1.5 py-0 text-[9px]">
-                  LIVE
-                </Badge>
-              </Link>
-            </>
-          )}
-        </nav>
-        <div className="border-t border-border p-3">
-          <div className="flex items-center gap-2.5 rounded-md px-2 py-2">
-            <div className="grid size-8 shrink-0 place-items-center rounded-full bg-tone-indigo/15 text-xs font-bold text-tone-indigo">
-              {initialsFor(profile.full_name)}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold">{profile.full_name}</p>
-              <p className="truncate text-[11px] text-muted-foreground">{cohortHeader.sublabel}</p>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 text-muted-foreground"
-              aria-label="Open settings"
-              title="Open settings"
-              onClick={() => void navigate({ to: "/settings" })}
-            >
-              <MoreHorizontal className="size-4" />
-            </Button>
-          </div>
-        </div>
-      </aside>
+    <div className="min-h-screen bg-transparent text-foreground">
+      {anyOverlayOpen && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-20 bg-background/20 backdrop-blur-[1px]"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setDesktopMoreOpen(false);
+            setSearchOpen(false);
+          }}
+        />
+      )}
 
-      <div className="min-w-0 flex-1">
-        <header className="pulse-glass-panel sticky top-0 z-30 border-b border-border/60">
-          <div className="flex h-14 items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-9 shrink-0 md:hidden"
-              aria-label="Toggle navigation"
-              onClick={() => setMobileMenuOpen((open) => !open)}
-            >
-              {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-            </Button>
-            <Link to="/" className="flex min-w-0 items-center gap-2 md:hidden">
-              <img
-                src="/pulse-aitm-logo.png"
-                alt="PULSE-AITM CS Logo"
-                className="size-8 shrink-0 rounded-lg border border-border/60 object-cover shadow-xs"
-              />
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold leading-tight">
-                  PULSE-<span className="text-primary">AITM</span>
-                </p>
-                <p className="truncate text-[9px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                  CSE · {pageTitles[page]}
-                </p>
-              </div>
-            </Link>
-            <div className="hidden min-w-0 items-center gap-2 text-sm text-muted-foreground md:flex">
-              <span>CSE</span>
-              <ChevronRight className="size-3.5" />
-              <span className="truncate font-medium text-foreground">{pageTitles[page]}</span>
+      <header className="pulse-glass-panel sticky top-0 z-30 border-b border-border/60">
+        <div className="mx-auto grid h-14 max-w-[1440px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5 lg:px-8">
+          {/* Left: Compact Brand Emblem */}
+          <Link
+            to="/"
+            className="flex min-w-0 items-center gap-2"
+            aria-label="PULSE-AITM CS Department Home"
+          >
+            <img
+              src="/pulse-aitm-logo.png"
+              alt="PULSE-AITM CS Logo"
+              className="size-8 shrink-0 rounded-lg border border-border/60 object-cover shadow-xs sm:size-9"
+            />
+            <div className="hidden min-w-0 min-[360px]:block">
+              <p className="truncate text-xs font-bold leading-tight sm:text-[14px]">
+                PULSE-<span className="text-primary">AITM</span>
+              </p>
+              <p className="hidden truncate text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground lg:block">
+                {cohortHeader.top}
+              </p>
             </div>
-            <div className="relative ml-auto hidden w-full max-w-[260px] items-center sm:flex lg:max-w-[300px]">
-              <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />
-              <Input
-                aria-label="Search campus"
-                value={search}
-                onChange={(event) => setSearch(event.currentTarget.value)}
-                placeholder="Search subjects, notices…"
-                className="h-9 border-transparent bg-muted/70 pl-9 text-sm shadow-none focus-visible:border-input"
-              />
-              {search && <SearchResults query={search} onChoose={() => setSearch("")} />}
-            </div>
-            <div className="ml-auto flex items-center gap-1 sm:ml-0 sm:gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-9 shrink-0 sm:hidden"
-                aria-label={mobileSearchOpen ? "Close search" : "Search CSE"}
-                onClick={() => setMobileSearchOpen((prev) => !prev)}
-              >
-                <Search className="size-[18px]" />
-              </Button>
-              {pwa.canShowInstallButton && (
-                <Button
-                  size="sm"
-                  onClick={() => void pwa.triggerInstall()}
-                  className="h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-[11px] font-semibold sm:px-3"
-                  aria-label="Download Web App"
-                  title="Download PULSE-AITM Web App to your device"
-                >
-                  <Download className="size-3.5" />
-                  <span className="hidden sm:inline">Download App</span>
-                  <span className="sm:hidden">Get App</span>
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="relative size-9 shrink-0"
-                aria-label="Open notifications"
-                onClick={() => setNotificationOpen(true)}
-              >
-                <Bell className="size-[18px]" />
-                {unreadNotifications > 0 && (
-                  <span className="absolute right-2 top-2 size-2 rounded-full border-2 border-background bg-tone-rose" />
-                )}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-9 shrink-0"
-                title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-                aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-                onClick={() => void setTheme(theme === "light" ? "dark" : "light")}
-              >
-                {theme === "light" ? (
-                  <Moon className="size-[18px]" />
-                ) : (
-                  <Sun className="size-[18px]" />
-                )}
-              </Button>
-              <div className="hidden items-center gap-2 border-l border-border pl-2 sm:flex">
-                <Badge variant="outline" className="px-2 py-1 text-[10px] capitalize">
-                  {role}
-                </Badge>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 text-muted-foreground"
-                  title="Sign out"
-                  aria-label="Sign out"
-                  onClick={() => void signOut()}
-                >
-                  <LogOut className="size-4" />
-                </Button>
-              </div>
-            </div>
-          </div>
-          {mobileSearchOpen && (
-            <div className="relative border-t border-border/60 px-3 py-2.5 sm:hidden">
-              <div className="relative flex items-center">
-                <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />
-                <Input
-                  aria-label="Mobile search"
-                  value={search}
-                  onChange={(event) => setSearch(event.currentTarget.value)}
-                  placeholder="Search subjects, notices, events…"
-                  className="h-9 border-border/70 bg-background/80 pl-9 pr-8 text-xs shadow-none"
-                />
-                {search && (
-                  <button
-                    type="button"
-                    aria-label="Clear search"
-                    onClick={() => setSearch("")}
-                    className="absolute right-2.5 text-muted-foreground"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                )}
-              </div>
-              {search && (
-                <SearchResults
-                  query={search}
-                  onChoose={() => {
-                    setSearch("");
-                    setMobileSearchOpen(false);
-                  }}
-                />
-              )}
-            </div>
-          )}
-          {mobileMenuOpen && (
+          </Link>
+
+          {/* MIDDLE: Responsive Centered Menu Bar (Desktop/Tablet horizontal pill bar, Mobile centered page trigger) */}
+          <div className="flex min-w-0 justify-center">
             <nav
-              className="pulse-glass-panel grid grid-cols-2 gap-1.5 border-t border-border/60 p-3 sm:grid-cols-3 md:hidden"
-              aria-label="Mobile navigation"
+              aria-label="Primary navigation"
+              className="no-scrollbar hidden max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-border/70 bg-background/70 p-1 shadow-xs backdrop-blur-md md:inline-flex"
             >
-              {navigation.map((item) => {
+              {centerPrimaryNav.map((item) => {
                 const Icon = item.icon;
+                const active = page === item.id;
+                const shortLabel = item.id === "subjects" ? "Subjects" : item.label;
                 return (
                   <Link
                     key={item.id}
                     to={item.path}
-                    onClick={() => setMobileMenuOpen(false)}
                     className={cn(
-                      "flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors",
-                      page === item.id
-                        ? "bg-primary/12 font-semibold text-primary ring-1 ring-primary/15"
-                        : "text-muted-foreground hover:bg-accent",
+                      "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap transition-all lg:px-3 xl:text-xs",
+                      active
+                        ? "bg-primary font-semibold text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:bg-accent/80 hover:text-foreground",
                     )}
                   >
-                    <Icon className="size-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    <Icon className="size-3.5 shrink-0" strokeWidth={1.9} />
+                    <span>{shortLabel}</span>
+                    {item.id === "notices" && !active && (
+                      <span className="size-1.5 rounded-full bg-tone-rose" />
+                    )}
                   </Link>
                 );
               })}
               {role === "admin" && (
                 <Link
                   to="/admin"
-                  onClick={() => setMobileMenuOpen(false)}
                   className={cn(
-                    "flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap transition-all lg:px-3 xl:text-xs",
                     page === "admin"
-                      ? "bg-primary/12 font-semibold text-primary ring-1 ring-primary/15"
-                      : "text-muted-foreground hover:bg-accent",
+                      ? "bg-primary font-semibold text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-accent/80 hover:text-foreground",
                   )}
                 >
-                  <ShieldCheck className="size-4 shrink-0" />
-                  Admin dashboard
+                  <ShieldCheck className="size-3.5 shrink-0" strokeWidth={1.9} />
+                  <span>Admin</span>
                 </Link>
               )}
               <button
                 type="button"
+                aria-expanded={desktopMoreOpen}
+                aria-label="More workspace pages"
                 onClick={() => {
-                  setMobileMenuOpen(false);
-                  void signOut();
+                  setDesktopMoreOpen((prev) => !prev);
+                  setSearchOpen(false);
                 }}
-                className="flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-muted-foreground hover:bg-accent"
-              >
-                <LogOut className="size-4 shrink-0" />
-                Sign out
-              </button>
-            </nav>
-          )}
-        </header>
-
-        <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-[1480px] px-3.5 pb-24 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
-          <PageContent page={page} />
-        </main>
-      </div>
-
-      <nav
-        className="pulse-glass-panel fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border/60 px-1 pb-[env(safe-area-inset-bottom)] pt-1 md:hidden"
-        aria-label="Mobile bottom navigation"
-      >
-        {[navigation[0], navigation[2], navigation[7], navigation[9], navigation[10]].map(
-          (item) => {
-            const Icon = item.icon;
-            const active = page === item.id;
-            return (
-              <Link
-                key={item.id}
-                to={item.path}
                 className={cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] transition-transform active:scale-95",
-                  active ? "font-semibold text-primary" : "text-muted-foreground",
+                  "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap transition-all lg:px-3 xl:text-xs",
+                  SECONDARY_NAV_IDS.has(page) || desktopMoreOpen
+                    ? "bg-primary/12 font-semibold text-primary"
+                    : "text-muted-foreground hover:bg-accent/80 hover:text-foreground",
                 )}
               >
-                <span
+                <span>More</span>
+                <ChevronDown
+                  className={cn("size-3.5 transition-transform", desktopMoreOpen && "rotate-180")}
+                />
+              </button>
+            </nav>
+
+            {/* Mobile top-middle active page & quick menu trigger */}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen((prev) => !prev);
+                setSearchOpen(false);
+              }}
+              aria-expanded={mobileMenuOpen}
+              aria-label="Toggle menu"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/70 bg-background/70 px-3 py-1.5 text-[11px] font-semibold shadow-xs transition-transform active:scale-95 md:hidden"
+            >
+              <span className="truncate">{pageTitles[page]}</span>
+              <ChevronDown
+                className={cn(
+                  "size-3.5 shrink-0 text-muted-foreground transition-transform",
+                  mobileMenuOpen && "rotate-180 text-primary",
+                )}
+              />
+            </button>
+          </div>
+
+          {/* Right: Search, Install App, Notifications, Theme, User */}
+          <div className="flex items-center justify-end gap-1 sm:gap-1.5">
+            <Button
+              variant={searchOpen ? "secondary" : "ghost"}
+              size="icon"
+              className="size-8 shrink-0 rounded-full sm:size-9"
+              aria-label={searchOpen ? "Close search" : "Search campus (Ctrl+K)"}
+              title="Search (⌘K)"
+              onClick={() => {
+                setSearchOpen((prev) => !prev);
+                setDesktopMoreOpen(false);
+                setMobileMenuOpen(false);
+              }}
+            >
+              {searchOpen ? <X className="size-4" /> : <Search className="size-4" />}
+            </Button>
+            {pwa.canShowInstallButton && (
+              <Button
+                size="sm"
+                onClick={() => void pwa.triggerInstall()}
+                className="h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-[11px] font-semibold sm:px-3"
+                aria-label="Download Web App"
+                title="Download PULSE-AITM Web App to your device"
+              >
+                <Download className="size-3.5" />
+                <span className="hidden lg:inline">Download App</span>
+                <span className="lg:hidden">App</span>
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative size-8 shrink-0 rounded-full sm:size-9"
+              aria-label="Open notifications"
+              onClick={() => setNotificationOpen(true)}
+            >
+              <Bell className="size-4" />
+              {unreadNotifications > 0 && (
+                <span className="absolute right-1.5 top-1.5 size-2 rounded-full border-2 border-background bg-tone-rose" />
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 shrink-0 rounded-full sm:size-9"
+              title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+              aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+              onClick={() => void setTheme(theme === "light" ? "dark" : "light")}
+            >
+              {theme === "light" ? <Moon className="size-4" /> : <Sun className="size-4" />}
+            </Button>
+            <div className="hidden items-center gap-1.5 border-l border-border/70 pl-2 md:flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void navigate({ to: "/settings" })}
+                className="h-8 gap-2 rounded-full px-2 text-xs"
+                title={`${profile.full_name} · ${cohortHeader.sublabel}`}
+              >
+                <span className="grid size-6 place-items-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">
+                  {initialsFor(profile.full_name)}
+                </span>
+                <span className="hidden max-w-[96px] truncate xl:inline">
+                  {profile.full_name.split(" ")[0]}
+                </span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 rounded-full text-muted-foreground"
+                title="Sign out"
+                aria-label="Sign out"
+                onClick={() => void signOut()}
+              >
+                <LogOut className="size-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Centered Desktop/Tablet "More" Menu Popover */}
+        {desktopMoreOpen && (
+          <div className="hidden md:block">
+            <div className="pulse-glass-panel pulse-page-enter absolute left-1/2 top-full z-40 mt-2 w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl border border-border/70 p-3 shadow-2xl">
+              <div className="mb-2.5 flex items-center justify-between border-b border-border/60 px-1 pb-2">
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold">{profile.full_name}</p>
+                  <p className="truncate text-[10px] text-muted-foreground">
+                    {cohortHeader.bottom} · {cohortHeader.sublabel}
+                  </p>
+                </div>
+                <Badge variant="outline" className="shrink-0 text-[9px] capitalize">
+                  {role}
+                </Badge>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {secondaryNav.map((item) => {
+                  const Icon = item.icon;
+                  const active = page === item.id;
+                  return (
+                    <Link
+                      key={item.id}
+                      to={item.path}
+                      onClick={() => setDesktopMoreOpen(false)}
+                      className={cn(
+                        "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors",
+                        active
+                          ? "bg-primary font-semibold text-primary-foreground shadow-xs"
+                          : "text-foreground/85 hover:bg-accent/80",
+                      )}
+                    >
+                      <Icon className="size-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDesktopMoreOpen(false);
+                    void signOut();
+                  }}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-destructive hover:bg-destructive/10"
+                >
+                  <LogOut className="size-4 shrink-0" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Responsive Command Search Drop-Down */}
+        {searchOpen && (
+          <div className="border-t border-border/60 px-3 py-2.5 sm:px-6">
+            <div className="relative mx-auto max-w-lg">
+              <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
+              <Input
+                aria-label="Search campus"
+                autoFocus
+                value={search}
+                onChange={(event) => setSearch(event.currentTarget.value)}
+                placeholder="Search subjects, notices, assignments, events…"
+                className="h-9 rounded-full border-border/70 bg-background/85 pl-9 pr-8 text-xs shadow-none sm:text-sm"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-2.5 text-muted-foreground"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+              {search && (
+                <SearchResults
+                  query={search}
+                  onChoose={() => {
+                    setSearch("");
+                    setSearchOpen(false);
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main
+        key={page}
+        className="pulse-page-enter mx-auto min-h-[calc(100dvh-4rem)] max-w-[1380px] px-3.5 pb-28 pt-5 sm:px-6 sm:pt-7 md:pb-12 lg:px-8"
+      >
+        <Suspense fallback={<PageLoader />}>
+          <PageContent page={page} />
+        </Suspense>
+      </main>
+
+      {/* Mobile Full Workspace Menu Sheet (Centered above dock/top pill) */}
+      {mobileMenuOpen && (
+        <div
+          aria-label="Mobile navigation"
+          className="pulse-glass-panel pulse-page-enter fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-40 w-[min(calc(100vw-1rem),420px)] -translate-x-1/2 rounded-2xl border border-border/70 p-3.5 shadow-2xl md:hidden"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2 border-b border-border/60 pb-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">
+                {initialsFor(profile.full_name)}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold">{profile.full_name}</p>
+                <p className="truncate text-[10px] text-muted-foreground">
+                  {cohortHeader.bottom} · {cohortHeader.sublabel}
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-7 shrink-0 rounded-full"
+              aria-label="Close menu"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5">
+            {navigation.map((item) => {
+              const Icon = item.icon;
+              const active = page === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  to={item.path}
+                  onClick={() => setMobileMenuOpen(false)}
                   className={cn(
-                    "grid h-7 w-11 place-items-center rounded-full transition-colors",
-                    active && "bg-primary/15 text-primary shadow-xs",
+                    "flex min-h-10 items-center gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors active:scale-[0.98]",
+                    active
+                      ? "bg-primary font-semibold text-primary-foreground shadow-xs"
+                      : "text-foreground/85 hover:bg-accent",
                   )}
                 >
-                  <Icon className="size-[17px]" />
-                </span>
-                <span className="max-w-full truncate">
-                  {item.id === "settings" ? "Settings" : item.label}
-                </span>
+                  <Icon className="size-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+            {role === "admin" && (
+              <Link
+                to="/admin"
+                onClick={() => setMobileMenuOpen(false)}
+                className={cn(
+                  "flex min-h-10 items-center gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors active:scale-[0.98]",
+                  page === "admin"
+                    ? "bg-primary font-semibold text-primary-foreground shadow-xs"
+                    : "text-foreground/85 hover:bg-accent",
+                )}
+              >
+                <ShieldCheck className="size-4 shrink-0" />
+                <span>Admin dashboard</span>
               </Link>
-            );
-          },
-        )}
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                void signOut();
+              }}
+              className="flex min-h-10 items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs text-destructive hover:bg-destructive/10 active:scale-[0.98]"
+            >
+              <LogOut className="size-4 shrink-0" />
+              <span>Sign out</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Centered Floating Bottom Dock with Menu Hub in the exact middle */}
+      <nav
+        className="pulse-glass-panel fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 grid w-[min(calc(100vw-1rem),420px)] -translate-x-1/2 grid-cols-5 items-center rounded-2xl border border-border/70 px-1 py-1.5 shadow-xl md:hidden"
+        aria-label="Mobile bottom navigation"
+      >
+        {[navigation[0], navigation[2]].map((item) => {
+          const Icon = item.icon;
+          const active = page === item.id;
+          return (
+            <Link
+              key={item.id}
+              to={item.path}
+              className={cn(
+                "flex min-h-12 flex-col items-center justify-center gap-0.5 text-[10px] transition-transform active:scale-95",
+                active ? "font-semibold text-primary" : "text-muted-foreground",
+              )}
+            >
+              <span
+                className={cn(
+                  "grid h-7 w-10 place-items-center rounded-full transition-colors",
+                  active && "bg-primary/15 text-primary",
+                )}
+              >
+                <Icon className="size-[17px]" />
+              </span>
+              <span className="max-w-full truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+
+        {/* Exact Middle Menu Hub Button */}
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen((prev) => !prev);
+            setSearchOpen(false);
+          }}
+          aria-expanded={mobileMenuOpen}
+          aria-label="Open all pages menu"
+          className="flex min-h-12 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-transform active:scale-95"
+        >
+          <span
+            className={cn(
+              "grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-md transition-transform",
+              mobileMenuOpen && "scale-95 bg-primary/90",
+            )}
+          >
+            {mobileMenuOpen ? <X className="size-[18px]" /> : <Menu className="size-[18px]" />}
+          </span>
+          <span className="text-[9px] text-primary">Menu</span>
+        </button>
+
+        {[navigation[7], navigation[10]].map((item) => {
+          const Icon = item.icon;
+          const active = page === item.id;
+          return (
+            <Link
+              key={item.id}
+              to={item.path}
+              className={cn(
+                "flex min-h-12 flex-col items-center justify-center gap-0.5 text-[10px] transition-transform active:scale-95",
+                active ? "font-semibold text-primary" : "text-muted-foreground",
+              )}
+            >
+              <span
+                className={cn(
+                  "grid h-7 w-10 place-items-center rounded-full transition-colors",
+                  active && "bg-primary/15 text-primary",
+                )}
+              >
+                <Icon className="size-[17px]" />
+              </span>
+              <span className="max-w-full truncate">{item.label}</span>
+            </Link>
+          );
+        })}
       </nav>
 
       <NotificationCenter
@@ -677,23 +852,11 @@ export function PulseApp({ page }: { page: PageId }) {
   );
 }
 
-function BrandMark() {
+function PageLoader() {
   return (
-    <Link to="/" className="flex h-[72px] items-center gap-2.5 px-5" aria-label="PULSE-AITM home">
-      <img
-        src="/pulse-aitm-logo.png"
-        alt="PULSE-AITM CS Logo"
-        className="size-9 shrink-0 rounded-lg border border-border/60 object-cover shadow-sm"
-      />
-      <div>
-        <p className="text-[15px] font-bold leading-tight">
-          PULSE-<span className="font-medium text-primary">AITM</span>
-        </p>
-        <p className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          CS Dept · AITM
-        </p>
-      </div>
-    </Link>
+    <div className="grid min-h-64 place-items-center">
+      <LoaderCircle className="size-6 animate-spin text-primary" />
+    </div>
   );
 }
 
@@ -1049,7 +1212,7 @@ function Overview() {
         />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.9fr)]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(290px,0.9fr)]">
         <section>
           <Card className="rounded-lg border-border/80 bg-card p-4 shadow-none sm:p-5">
             <SectionTitle
@@ -2779,7 +2942,7 @@ function Assistant() {
         </div>
       )}
 
-      <div className="grid min-h-[580px] overflow-hidden rounded-lg border border-border bg-card lg:grid-cols-[230px_minmax(0,1fr)]">
+      <div className="grid min-h-[calc(100dvh-13rem)] overflow-hidden rounded-lg border border-border bg-card lg:min-h-[580px] lg:grid-cols-[230px_minmax(0,1fr)]">
         <aside
           className={cn(
             "border-b border-border bg-muted/30 p-4 lg:border-b-0 lg:border-r",
