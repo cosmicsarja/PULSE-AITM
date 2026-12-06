@@ -121,6 +121,7 @@ function StudentAttendancePanel() {
     const map: Record<string, { attended: number; total: number }> = {};
     for (const day of WEEKDAYS) map[day.slice(0, 3)] = { attended: 0, total: 0 };
     for (const rec of visibleRecords) {
+      if (!rec.session_date) continue;
       const parsed = new Date(`${rec.session_date}T12:00:00`);
       const dayName = WEEKDAYS[(parsed.getDay() + 6) % 7];
       const key = (dayName ?? "Monday").slice(0, 3);
@@ -142,7 +143,9 @@ function StudentAttendancePanel() {
 
   const monthlyData = useMemo(() => {
     const buckets = new Map<string, { label: string; attended: number; total: number }>();
-    const sorted = [...visibleRecords].sort((a, b) => a.session_date.localeCompare(b.session_date));
+    const sorted = visibleRecords
+      .filter((r) => Boolean(r.session_date))
+      .sort((a, b) => a.session_date.localeCompare(b.session_date));
     for (const rec of sorted) {
       const monthKey = rec.session_date.slice(0, 7);
       const label = new Date(`${rec.session_date}T12:00:00`).toLocaleDateString("en-US", {

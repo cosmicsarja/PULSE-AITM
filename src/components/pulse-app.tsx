@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -55,15 +55,10 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 
+import { AdminDashboard } from "@/components/admin-dashboard";
 import { LoginScreen } from "@/components/login-screen";
+import { AttendanceWorkspace } from "@/components/teacher-attendance";
 import { Badge } from "@/components/ui/badge";
-
-const AdminDashboard = lazy(() =>
-  import("@/components/admin-dashboard").then((m) => ({ default: m.AdminDashboard })),
-);
-const AttendanceWorkspace = lazy(() =>
-  import("@/components/teacher-attendance").then((m) => ({ default: m.AttendanceWorkspace })),
-);
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -618,9 +613,7 @@ export function PulseApp({ page }: { page: PageId }) {
         key={page}
         className="pulse-page-enter mx-auto min-h-[calc(100dvh-4rem)] max-w-[1380px] px-3.5 pb-28 pt-5 sm:px-6 sm:pt-7 md:pb-12 lg:px-8"
       >
-        <Suspense fallback={<PageLoader />}>
-          <PageContent page={page} />
-        </Suspense>
+        <PageContent page={page} />
       </main>
 
       {/* Mobile Full Workspace Menu Sheet (Centered above dock/top pill) */}
@@ -848,14 +841,6 @@ export function PulseApp({ page }: { page: PageId }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-function PageLoader() {
-  return (
-    <div className="grid min-h-64 place-items-center">
-      <LoaderCircle className="size-6 animate-spin text-primary" />
     </div>
   );
 }

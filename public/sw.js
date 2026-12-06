@@ -1,4 +1,4 @@
-const CACHE_NAME = "pulse-aitm-cse-v1";
+const CACHE_NAME = "pulse-aitm-cse-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -24,7 +24,24 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first pass-through so live Vite/SSR bundles and auth state never serve stale content.
+  // Never intercept Vite dev, HMR, or JS module/chunk requests so React modules stay deduped.
+  if (
+    url.pathname.startsWith("/@") ||
+    url.pathname.startsWith("/src/") ||
+    url.pathname.startsWith("/node_modules/") ||
+    url.pathname.startsWith("/assets/") ||
+    url.pathname.startsWith("/_") ||
+    url.pathname.endsWith(".ts") ||
+    url.pathname.endsWith(".tsx") ||
+    url.searchParams.has("v") ||
+    url.searchParams.has("t") ||
+    url.searchParams.has("import") ||
+    url.searchParams.has("tsr-split")
+  ) {
+    return;
+  }
+
+  // Network-first pass-through so live app bundles and auth state never serve stale content.
   event.respondWith(
     fetch(request).catch(async () => {
       const cached = await caches.match(request);

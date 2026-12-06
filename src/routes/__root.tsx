@@ -144,6 +144,14 @@ function RootComponent() {
 
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    if (import.meta.env.DEV) {
+      // Clear any previously installed SW during dev/preview so Vite module hashing never drifts.
+      void navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => {});
+      return;
+    }
     navigator.serviceWorker.register("/sw.js").catch(() => {
       // Service worker registration is progressive; ignore errors in unsupported contexts
     });

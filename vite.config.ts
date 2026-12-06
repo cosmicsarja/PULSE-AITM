@@ -10,6 +10,22 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  vite: {
+    optimizeDeps: {
+      // Pre-bundle core React UI dependencies together on startup so dev routing never triggers
+      // late re-optimization that can split React instances in the browser.
+      include: [
+        "@tanstack/react-query",
+        "@supabase/supabase-js",
+        "@radix-ui/react-dialog",
+        "@radix-ui/react-slot",
+        "@radix-ui/react-switch",
+        "lucide-react",
+        "recharts",
+        "sonner",
+      ],
+    },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
